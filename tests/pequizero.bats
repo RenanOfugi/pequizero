@@ -581,6 +581,23 @@ EOF
   [ "$output" = "a b" ]
 }
 
+# --- resolve_path ---------------------------------------------------------
+
+@test "resolve_path: resolve arquivo regular, symlink relativo, cadeia e dir symlink" {
+  mkdir -p "$BATS_TEST_TMPDIR/rp/real/sub" "$BATS_TEST_TMPDIR/rp/links"
+  : > "$BATS_TEST_TMPDIR/rp/real/sub/pqz"
+  ln -s "../real/sub/pqz" "$BATS_TEST_TMPDIR/rp/links/rel"
+  ln -s "$BATS_TEST_TMPDIR/rp/links/rel" "$BATS_TEST_TMPDIR/rp/links/chain"
+  ln -s "$BATS_TEST_TMPDIR/rp/real" "$BATS_TEST_TMPDIR/rp/dirlink"
+  local expected
+  expected="$(cd -P "$BATS_TEST_TMPDIR/rp/real/sub" && pwd -P)/pqz"
+
+  [ "$(resolve_path "$BATS_TEST_TMPDIR/rp/real/sub/pqz")" = "$expected" ]
+  [ "$(resolve_path "$BATS_TEST_TMPDIR/rp/links/rel")" = "$expected" ]
+  [ "$(resolve_path "$BATS_TEST_TMPDIR/rp/links/chain")" = "$expected" ]
+  [ "$(resolve_path "$BATS_TEST_TMPDIR/rp/dirlink/sub/pqz")" = "$expected" ]
+}
+
 # --- resolve_conf_dir / is_repo_install -----------------------------------
 
 # Reaponta a resolução para um SCRIPT_DIR falso e devolve o CONF_DIR escolhido.

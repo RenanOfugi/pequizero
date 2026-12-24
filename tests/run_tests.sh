@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # Runner de testes standalone — NÃO requer bats. Usa as mesmas funções do
 # pqz (sourced). Para a suíte completa/CI, prefira bats:
@@ -244,6 +244,19 @@ check "group_summary marca a órfã"      '[[ "$(group_summary 0 0)" == *"sumiu(
 
 echo "trim"
 check "trim apara pontas"               '[ "$(trim "  a b  ")" = "a b" ]'
+
+echo "resolve_path (portável, sem readlink -f)"
+mkdir -p "$TMP/rp/real/sub" "$TMP/rp/links"
+: > "$TMP/rp/real/sub/pqz"
+ln -sfn "../real/sub/pqz" "$TMP/rp/links/rel"
+ln -sfn "$TMP/rp/links/rel" "$TMP/rp/links/chain"
+ln -sfn "$TMP/rp/real" "$TMP/rp/dirlink"
+# shellcheck disable=SC2034
+real_pqz="$(cd -P "$TMP/rp/real/sub" && pwd -P)/pqz"
+check "arquivo regular devolve caminho real" '[ "$(resolve_path "$TMP/rp/real/sub/pqz")" = "$real_pqz" ]'
+check "symlink relativo resolve até o alvo"  '[ "$(resolve_path "$TMP/rp/links/rel")" = "$real_pqz" ]'
+check "symlinks encadeados resolvem"         '[ "$(resolve_path "$TMP/rp/links/chain")" = "$real_pqz" ]'
+check "arquivo dentro de dir symlink resolve" '[ "$(resolve_path "$TMP/rp/dirlink/sub/pqz")" = "$real_pqz" ]'
 
 echo "resolve_conf_dir (onde ficam os .conf)"
 # Cada caso monta um SCRIPT_DIR falso e reexecuta a resolução.

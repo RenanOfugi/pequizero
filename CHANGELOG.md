@@ -4,6 +4,26 @@ Todas as mudanças relevantes deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões
 seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0]
+
+### Adicionado
+
+- **Suporte ao macOS**: o script agora roda diretamente no macOS (via
+  `pqz` / `./pqz`) usando o `bash` 4.4+ do Homebrew, mantendo 100% da
+  compatibilidade com Linux e Alpine/BusyBox.
+- Seção de instalação para macOS no `README.md`.
+
+### Alterado
+
+- **Shebang portável (`#!/usr/bin/env bash`)** em `pqz` e `tests/run_tests.sh`,
+  permitindo que o `bash` do Homebrew no `PATH` seja usado em vez do
+  `/bin/bash` 3.2 nativo do macOS.
+- **Resolução portável de symlinks (`resolve_path`)**: substitui `readlink -f`,
+  garantindo funcionamento também em versões mais antigas do macOS (12.2 e
+  anteriores) cujo `readlink` BSD não suporta `-f`.
+- **`--update` valida o download com o mesmo `bash` em execução**
+  (`"${BASH:-bash}" -n`), evitando validação acidental pelo `/bin/bash` 3.2.
+
 ## [1.0.1]
 
 ### Alterado

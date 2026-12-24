@@ -72,10 +72,21 @@ Um único script Bash, sem dependências além de `tmux`, `maven` e `java`.
 
 O script verifica tudo na inicialização e avisa o que estiver faltando.
 
-Roda em qualquer distro Linux com essas versões — não usa `sed -i`, `stat`,
-`date` nem `grep -P`, e o único GNU-ismo restante (`chmod --reference`, no
-`--update`) tem alternativa embutida. Em Alpine/BusyBox funciona depois de
+Roda em qualquer distro Linux e no **macOS** — não usa `sed -i`, `readlink -f`,
+`stat`, `date` nem `grep -P`, e o único GNU-ismo restante (`chmod --reference`,
+no `--update`) tem alternativa embutida. Em Alpine/BusyBox funciona depois de
 `apk add bash tmux maven openjdk`.
+
+**No macOS:** o `/bin/bash` nativo é 3.2 (antigo demais). Instale as
+dependências pelo Homebrew e garanta o `bin` do Homebrew no `PATH` (padrão da
+instalação do `brew`):
+
+```bash
+brew install bash tmux maven
+```
+
+Com o `bash` do Homebrew no `PATH`, `pqz` e `./pqz` funcionam diretamente via
+`#!/usr/bin/env bash`.
 
 **Sobre a versão do tmux:** o flag `-e`, que injeta as variáveis dos `jvm_args`
 no ambiente da janela, chegou ao `new-window` no tmux 3.0 e ao `new-session`
@@ -99,6 +110,40 @@ pqz
 
 Nesse modo a configuração fica em `~/.config/pequizero/`
 (ou `$XDG_CONFIG_HOME/pequizero`), separada do executável.
+
+### macOS
+
+O macOS vem com `/bin/bash` na versão 3.2, que é antiga demais. Instale o
+`bash` moderno e as demais dependências pelo [Homebrew](https://brew.sh):
+
+```bash
+brew install bash tmux maven
+```
+
+*(Instale também o JDK exigido pelos seus projetos, caso ainda não tenha `java`
+no `PATH`.)*
+
+Depois, baixe a última release para o `bin` do Homebrew (que já fica no `PATH`
+e é gravável pelo usuário, permitindo também usar `pqz --update`):
+
+```bash
+curl -fsSL https://github.com/RenanOfugi/pequizero/releases/latest/download/pqz \
+  -o "$(brew --prefix)/bin/pqz" && chmod +x "$(brew --prefix)/bin/pqz"
+pqz
+```
+
+Se preferir instalar em `~/.local/bin/pqz` como no Linux, garanta que o
+diretório esteja no seu `PATH` (no `~/.zshrc`):
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+> [!NOTE]
+> Garanta que o diretório `bin` do Homebrew (`/opt/homebrew/bin` no Apple
+> Silicon ou `/usr/local/bin` em Intel) venha **antes** de `/bin` no seu `PATH`
+> — o `brew shellenv` padrão já configura isso. Confira com `which bash` e
+> `bash --version`.
 
 ### Atualizar
 
@@ -190,7 +235,11 @@ em outro lugar na nova, o pequizero avisa serviço por serviço ao subir
 forma obscura. Para corrigir de uma vez, troque o prefixo:
 
 ```bash
+# Linux (GNU sed)
 sed -i 's#|/home/antigo/projetos/#|/home/novo/dev/#' ~/.config/pequizero/services.conf
+
+# macOS (BSD sed)
+sed -i '' 's#|/Users/antigo/projetos/#|/Users/novo/dev/#' ~/.config/pequizero/services.conf
 ```
 
 Ou ajuste caso a caso pelo `[E]` do menu, que expõe o campo `path`. O

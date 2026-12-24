@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # pqz — sobe projetos/módulos Spring Boot (Maven) em uma sessão tmux.
 #
@@ -16,13 +16,13 @@ if [ -z "${BASH_VERSINFO:-}" ] \
    || [ "${BASH_VERSINFO[0]}" -lt 4 ] \
    || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
   echo "pequizero: requer bash 4.4+ (encontrado: ${BASH_VERSION:-desconhecido})." >&2
-  echo "           macOS: 'brew install bash' e rode com o bash do Homebrew." >&2
+  echo "           macOS: 'brew install bash' e garanta o bin do Homebrew no PATH." >&2
   exit 1
 fi
 
 set -uo pipefail
 
-VERSION="1.0.1"
+VERSION="1.1.0"
 REPO="RenanOfugi/pequizero"
 RELEASE_URL="https://github.com/$REPO/releases/latest/download/pqz"
 
@@ -31,7 +31,27 @@ SESSION="apis"
 # TIMEOUT_SECONDS=<segundos> no services.local.conf.
 TIMEOUT_SECONDS=300
 
-SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# Resolve symlinks até o caminho real (portável: dispensa 'readlink -f',
+# que não existe em versões mais antigas do BSD readlink no macOS).
+resolve_path() {
+  local target="$1" dir link
+  while [ -L "$target" ]; do
+    dir="$(cd -P -- "$(dirname "$target")" 2>/dev/null && pwd -P)" || break
+    link="$(readlink "$target")" || break
+    case "$link" in
+      /*) target="$link" ;;
+      *)  target="$dir/$link" ;;
+    esac
+  done
+  dir="$(cd -P -- "$(dirname "$target")" 2>/dev/null && pwd -P)" || { printf '%s' "$target"; return 0; }
+  if [ "$dir" = "/" ]; then
+    printf '/%s' "$(basename "$target")"
+  else
+    printf '%s/%s' "$dir" "$(basename "$target")"
+  fi
+}
+
+SCRIPT_DIR="$(dirname "$(resolve_path "${BASH_SOURCE[0]}")")"
 
 # Padrão: config ao lado do script (instalação via clone). resolve_conf_dir()
 # redireciona para o XDG quando o script foi instalado solto no PATH — chamada
@@ -1570,7 +1590,7 @@ cleanup_self_update() {
 # Não mexe nos .conf: eles vivem no CONF_DIR, fora do caminho do binário.
 self_update() {
   local target target_dir
-  target="$(readlink -f "${BASH_SOURCE[0]}")"
+  target="$(resolve_path "${BASH_SOURCE[0]}")"
   target_dir="$(dirname "$target")"
 
   if is_repo_install; then
@@ -1593,8 +1613,8 @@ self_update() {
   curl -fsSL "$RELEASE_URL" -o "$tmp" || die "download falhou — nada foi alterado."
 
   # Um download truncado que já foi movido para o PATH deixa o usuário sem
-  # ferramenta e sem diagnóstico: valida a sintaxe antes de instalar.
-  bash -n "$tmp" 2>/dev/null \
+  # ferramenta e sem diagnóstico: valida a sintaxe com o mesmo bash em execução.
+  "${BASH:-bash}" -n "$tmp" 2>/dev/null \
     || die "download corrompido (sintaxe inválida) — nada foi alterado."
 
   # 'bash -n' só pega truncagem que quebra a sintaxe; um corte em ponto
